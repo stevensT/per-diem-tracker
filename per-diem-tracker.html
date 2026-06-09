@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f4e78">
+<title>Per Diem Tracker</title>
+<style>
+  :root{
+    --blue:#1f4e78;
+    --blue-d:#163a5a;
+    --green:#107c10;
+    --green-bg:#e2efda;
+    --red:#c42b1c;
+    --red-bg:#fce4e4;
+    --bg:#f4f5f7;
+    --card:#ffffff;
+    --line:#e2e5ea;
+    --ink:#1c2430;
+    --muted:#6b7280;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    font-size:17px;
+    line-height:1.4;
+    padding-bottom:120px;
+  }
+  header{
+    background:var(--blue);
+    color:#fff;
+    padding:16px 16px 14px;
+    position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
+  }
+  header h1{font-size:20px;margin:0 0 2px;font-weight:700;}
+  header .sub{font-size:13px;opacity:.85;}
+  .wrap{max-width:560px;margin:0 auto;padding:14px;}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+  }
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 12px;font-weight:700;}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px;}
+  input[type=text],input[type=number],input[type=date]{
+    width:100%;
+    font-size:18px;
+    padding:14px 14px;
+    border:2px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    color:var(--ink);
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  input:focus{outline:none;border-color:var(--blue);}
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .cat{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    min-height:60px;
+    border:2px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    font-size:17px;font-weight:600;color:var(--ink);
+    cursor:pointer;
+    transition:all .12s ease;
+  }
+  .cat .ico{font-size:22px;line-height:1;}
+  .cat.active{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 2px 6px rgba(31,78,120,.35);}
+  .amount-row{display:flex;align-items:stretch;gap:0;}
+  .amount-row .dollar{
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;font-weight:700;color:var(--muted);
+    border:2px solid var(--line);border-right:none;
+    border-radius:12px 0 0 12px;padding:0 16px;background:#fafbfc;
+  }
+  .amount-row input{border-radius:0 12px 12px 0;font-size:26px;font-weight:700;text-align:right;}
+  button{font-family:inherit;cursor:pointer;}
+  .btn{
+    width:100%;min-height:58px;border:none;border-radius:12px;
+    font-size:19px;font-weight:700;color:#fff;background:var(--blue);
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{background:var(--blue-d);}
+  .btn.secondary{background:#fff;color:var(--blue);border:2px solid var(--blue);}
+  .btn.ghost{background:transparent;color:var(--red);border:2px solid var(--red);min-height:50px;font-size:16px;}
+  .btn:disabled{opacity:.45;}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:14px;font-weight:700;}
+  .badge.under{background:var(--green-bg);color:var(--green);}
+  .badge.over{background:var(--red-bg);color:var(--red);}
+  .day{margin-bottom:14px;}
+  .day-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;}
+  .day-head .date{font-size:17px;font-weight:700;}
+  .day-head .spent{font-size:14px;color:var(--muted);}
+  .day-head .spent b{color:var(--ink);}
+  .entry{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);}
+  .entry .ico{font-size:20px;width:26px;text-align:center;}
+  .entry .meta{flex:1;min-width:0;}
+  .entry .meta .d{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .entry .meta .c{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;}
+  .entry .amt{font-size:17px;font-weight:700;}
+  .entry .del{
+    border:none;background:transparent;color:var(--muted);font-size:22px;
+    width:40px;height:40px;border-radius:10px;flex:none;
+  }
+  .entry .del:active{background:var(--red-bg);color:var(--red);}
+  .trip-total .row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;}
+  .trip-total .row .k{color:var(--muted);font-size:15px;}
+  .trip-total .row .v{font-size:18px;font-weight:700;}
+  .trip-total .big{border-top:2px solid var(--line);margin-top:6px;padding-top:12px;}
+  .trip-total .big .v{font-size:24px;}
+  .empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:15px;}
+  .empty .em{font-size:40px;display:block;margin-bottom:8px;}
+  .dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:rgba(255,255,255,.96);
+    backdrop-filter:blur(8px);
+    border-top:1px solid var(--line);
+    padding:12px 14px;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom));
+  }
+  .dock .inner{max-width:560px;margin:0 auto;}
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);
+    background:#1c2430;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:600;
+    opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding:0;">
+    <h1 id="hTrip">Per Diem Tracker</h1>
+    <div class="sub" id="hSub">Set up your trip below</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- TRIP SETTINGS -->
+  <div class="card">
+    <h2>Trip settings</h2>
+    <div class="field">
+      <label for="tripName">Trip name</label>
+      <input type="text" id="tripName" placeholder="e.g. Denver Conference" autocomplete="off">
+    </div>
+    <div style="display:flex;gap:12px;">
+      <div class="field" style="flex:1;margin-bottom:0;">
+        <label for="perDiem">Daily per diem ($)</label>
+        <input type="number" id="perDiem" inputmode="decimal" placeholder="75" min="0" step="1">
+      </div>
+    </div>
+    <div class="hint">Settings save automatically and apply to every day of this trip.</div>
+  </div>
+
+  <!-- ADD EXPENSE -->
+  <div class="card">
+    <h2>Add expense</h2>
+    <div class="field">
+      <label for="eDate">Date</label>
+      <input type="date" id="eDate">
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <div class="cats" id="cats">
+        <button type="button" class="cat" data-cat="Meals"><span class="ico">🍽️</span>Meals</button>
+        <button type="button" class="cat" data-cat="Transport"><span class="ico">🚕</span>Transport</button>
+        <button type="button" class="cat" data-cat="Lodging"><span class="ico">🏨</span>Lodging</button>
+        <button type="button" class="cat" data-cat="Misc"><span class="ico">🧾</span>Misc</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="eDesc">Description <span style="font-weight:400;text-transform:none;">(optional)</span></label>
+      <input type="text" id="eDesc" placeholder="e.g. Airport taxi" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="eAmount">Amount</label>
+      <div class="amount-row">
+        <span class="dollar">$</span>
+        <input type="number" id="eAmount" inputmode="decimal" placeholder="0.00" min="0" step="0.01">
+      </div>
+    </div>
+    <button class="btn" id="addBtn">➕ Add expense</button>
+  </div>
+
+  <!-- TRIP TOTAL -->
+  <div class="card trip-total" id="tripCard" style="display:none;">
+    <h2>Trip total</h2>
+    <div class="row"><span class="k">Days logged</span><span class="v" id="ttDays">0</span></div>
+    <div class="row"><span class="k">Per diem budget</span><span class="v" id="ttBudget">$0.00</span></div>
+    <div class="row"><span class="k">Total spent</span><span class="v" id="ttSpent">$0.00</span></div>
+    <div class="row big"><span class="k">Over / under</span><span class="v" id="ttDelta">—</span></div>
+  </div>
+
+  <!-- DAYS -->
+  <div id="daysWrap"></div>
+
+</div>
+
+<!-- DOCK -->
+<div class="dock">
+  <div class="inner">
+    <button class="btn secondary" id="exportBtn" disabled>📊 Export Excel report (.xlsx)</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   STATE & PERSISTENCE
+   ============================================================ */
+const STORE_KEY = "perdiem_tracker_v1";
+const CAT_ICONS = { Meals:"🍽️", Transport:"🚕", Lodging:"🏨", Misc:"🧾" };
+
+let state = loadState();
+let selectedCat = "Meals";
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      return { tripName: s.tripName||"", perDiem: (s.perDiem??""), entries: Array.isArray(s.entries)?s.entries:[] };
+    }
+  } catch(e){ /* ignore corrupt store */ }
+  return { tripName:"", perDiem:"", entries:[] };
+}
+function saveState(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){ toast("⚠️ Could not save"); }
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function todayISO(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function money(n){
+  const v = Number(n)||0;
+  return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtDateLong(iso){
+  const [y,m,d] = iso.split("-").map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+}
+function perDiemNum(){ const n = parseFloat(state.perDiem); return isFinite(n)&&n>=0 ? n : 0; }
+
+function groupByDay(){
+  const map = {};
+  for(const e of state.entries){
+    (map[e.date] = map[e.date] || []).push(e);
+  }
+  // sort dates descending for display
+  const days = Object.keys(map).sort().reverse();
+  return days.map(date => ({
+    date,
+    entries: map[date],
+    spent: map[date].reduce((s,e)=>s+(Number(e.amount)||0),0)
+  }));
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render(){
+  // header
+  document.getElementById("hTrip").textContent = state.tripName ? state.tripName : "Per Diem Tracker";
+  const pd = perDiemNum();
+  document.getElementById("hSub").textContent = pd>0 ? ("Daily per diem: "+money(pd)) : "Set your daily per diem below";
+
+  // inputs reflect state
+  const tn = document.getElementById("tripName");
+  const pdi = document.getElementById("perDiem");
+  if(document.activeElement!==tn) tn.value = state.tripName;
+  if(document.activeElement!==pdi) pdi.value = state.perDiem;
+
+  // category active state
+  document.querySelectorAll(".cat").forEach(b=>{
+    b.classList.toggle("active", b.dataset.cat===selectedCat);
+  });
+
+  const days = groupByDay();
+  const wrap = document.getElementById("daysWrap");
+  wrap.innerHTML = "";
+
+  if(state.entries.length===0){
+    wrap.innerHTML = '<div class="card empty"><span class="em">🧳</span>No expenses yet.<br>Add your first purchase above.</div>';
+  } else {
+    for(const day of days){
+      const remaining = pd - day.spent;
+      const over = remaining < -0.0001;
+      const badge = pd>0
+        ? '<span class="badge '+(over?"over":"under")+'">'+(over?"▲ Over by "+money(-remaining):"▼ Under by "+money(remaining))+'</span>'
+        : '';
+      let html = '<div class="card day">';
+      html += '<div class="day-head"><div><div class="date">'+fmtDateLong(day.date)+'</div>'+
+              '<div class="spent">Spent <b>'+money(day.spent)+'</b>'+(pd>0?' of '+money(pd):'')+'</div></div>'+badge+'</div>';
+      for(const e of day.entries){
+        html += '<div class="entry">'+
+          '<span class="ico">'+(CAT_ICONS[e.category]||"🧾")+'</span>'+
+          '<div class="meta"><div class="d">'+(escapeHtml(e.description)||e.category)+'</div>'+
+          '<div class="c">'+e.category+'</div></div>'+
+          '<span class="amt">'+money(e.amount)+'</span>'+
+          '<button class="del" data-id="'+e.id+'" aria-label="Delete">🗑️</button>'+
+        '</div>';
+      }
+      html += '</div>';
+      wrap.innerHTML += html;
+    }
+  }
+
+  // trip total card
+  const tripCard = document.getElementById("tripCard");
+  if(state.entries.length>0){
+    tripCard.style.display = "";
+    const totalSpent = state.entries.reduce((s,e)=>s+(Number(e.amount)||0),0);
+    const numDays = days.length;
+    const budget = pd * numDays;
+    const delta = budget - totalSpent;
+    const over = delta < -0.0001;
+    document.getElementById("ttDays").textContent = numDays;
+    document.getElementById("ttBudget").textContent = pd>0 ? money(budget) : "—";
+    document.getElementById("ttSpent").textContent = money(totalSpent);
+    const dEl = document.getElementById("ttDelta");
+    if(pd>0){
+      dEl.textContent = (over?"Over by "+money(-delta):"Under by "+money(delta));
+      dEl.style.color = over ? "var(--red)" : "var(--green)";
+    } else {
+      dEl.textContent = "Set a per diem";
+      dEl.style.color = "var(--muted)";
+    }
+  } else {
+    tripCard.style.display = "none";
+  }
+
+  document.getElementById("exportBtn").disabled = state.entries.length===0;
+}
+
+function escapeHtml(s){
+  return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.getElementById("tripName").addEventListener("input", e=>{ state.tripName = e.target.value; saveState(); document.getElementById("hTrip").textContent = state.tripName||"Per Diem Tracker"; });
+document.getElementById("perDiem").addEventListener("input", e=>{ state.perDiem = e.target.value; saveState(); render(); });
+
+document.getElementById("cats").addEventListener("click", e=>{
+  const b = e.target.closest(".cat");
+  if(!b) return;
+  selectedCat = b.dataset.cat;
+  render();
+});
+
+document.getElementById("addBtn").addEventListener("click", ()=>{
+  const date = document.getElementById("eDate").value || todayISO();
+  const desc = document.getElementById("eDesc").value.trim();
+  const amtRaw = document.getElementById("eAmount").value;
+  const amount = parseFloat(amtRaw);
+  if(!isFinite(amount) || amount<=0){
+    toast("⚠️ Enter an amount");
+    document.getElementById("eAmount").focus();
+    return;
+  }
+  state.entries.push({
+    id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    date, category:selectedCat, description:desc, amount:Math.round(amount*100)/100
+  });
+  saveState();
+  // reset amount + desc, keep date & category for fast repeat entry
+  document.getElementById("eAmount").value = "";
+  document.getElementById("eDesc").value = "";
+  render();
+  toast("✓ Added "+money(amount));
+});
+
+document.getElementById("daysWrap").addEventListener("click", e=>{
+  const b = e.target.closest(".del");
+  if(!b) return;
+  const id = b.dataset.id;
+  const ent = state.entries.find(x=>x.id===id);
+  if(ent && confirm("Delete this "+ent.category.toLowerCase()+" expense of "+money(ent.amount)+"?")){
+    state.entries = state.entries.filter(x=>x.id!==id);
+    saveState();
+    render();
+    toast("Deleted");
+  }
+});
+
+document.getElementById("exportBtn").addEventListener("click", exportXlsx);
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"),1800);
+}
+
+/* ============================================================
+   XLSX WRITER (self-contained, no libraries)
+   Produces a valid .xlsx (OOXML) via a minimal stored-zip writer.
+   ============================================================ */
+
+// --- CRC32 ---
+const CRC_TABLE = (function(){
+  const t = new Uint32Array(256);
+  for(let n=0;n<256;n++){
+    let c=n;
+    for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1);
+    t[n]=c>>>0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let crc = 0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++) crc = (crc>>>8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+  return (crc ^ 0xFFFFFFFF)>>>0;
+}
+
+// --- ZIP (store / no compression) ---
+function zipStore(files){
+  const enc = new TextEncoder();
+  const parts = [];           // local file records
+  const central = [];         // central directory records
+  let offset = 0;
+
+  function u16(n){ return [n&0xFF,(n>>>8)&0xFF]; }
+  function u32(n){ return [n&0xFF,(n>>>8)&0xFF,(n>>>16)&0xFF,(n>>>24)&0xFF]; }
+
+  for(const f of files){
+    const nameBytes = enc.encode(f.name);
+    const data = (f.data instanceof Uint8Array) ? f.data : enc.encode(f.data);
+    const crc = crc32(data);
+    const local = [].concat(
+      u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+      u32(crc), u32(data.length), u32(data.length),
+      u16(nameBytes.length), u16(0)
+    );
+    parts.push(new Uint8Array(local), nameBytes, data);
+
+    const cdr = [].concat(
+      u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+      u32(crc), u32(data.length), u32(data.length),
+      u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0),
+      u32(0), u32(offset)
+    );
+    central.push({ head:new Uint8Array(cdr), name:nameBytes });
+
+    offset += local.length + nameBytes.length + data.length;
+  }
+
+  const cdStart = offset;
+  let cdSize = 0;
+  for(const c of central){
+    parts.push(c.head, c.name);
+    cdSize += c.head.length + c.name.length;
+  }
+  const end = [].concat(
+    u32(0x06054b50), u16(0), u16(0),
+    u16(central.length), u16(central.length),
+    u32(cdSize), u32(cdStart), u16(0)
+  );
+  parts.push(new Uint8Array(end));
+
+  let total = 0; for(const p of parts) total += p.length;
+  const out = new Uint8Array(total);
+  let pos = 0; for(const p of parts){ out.set(p,pos); pos += p.length; }
+  return out;
+}
+
+// --- OOXML helpers ---
+function xmlEsc(s){
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function colLetter(n){
+  let s=""; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26|0; } return s;
+}
+// cell: {v, s (style idx), n (true=number)}
+function cellXml(ref, c){
+  if(c==null) return "";
+  if(c.v===""||c.v==null) return '<c r="'+ref+'"'+(c.s!=null?' s="'+c.s+'"':"")+'/>';
+  if(c.n) return '<c r="'+ref+'"'+(c.s!=null?' s="'+c.s+'"':"")+'><v>'+c.v+'</v></c>';
+  return '<c r="'+ref+'"'+(c.s!=null?' s="'+c.s+'"':"")+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(String(c.v))+'</t></is></c>';
+}
+function sheetXml(rows, colWidths, merges){
+  let cols = "";
+  if(colWidths && colWidths.length){
+    cols = "<cols>";
+    colWidths.forEach((w,i)=>{ cols += '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'; });
+    cols += "</cols>";
+  }
+  let sd = "<sheetData>";
+  rows.forEach((cells,ri)=>{
+    const r = ri+1;
+    sd += '<row r="'+r+'">';
+    cells.forEach((cl,ci)=>{ if(cl!=null) sd += cellXml(colLetter(ci+1)+r, cl); });
+    sd += "</row>";
+  });
+  sd += "</sheetData>";
+  let mg = "";
+  if(merges && merges.length){
+    mg = '<mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join("")+'</mergeCells>';
+  }
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+cols+sd+mg+'</worksheet>';
+}
+
+// --- styles.xml : style indices used below ---
+// 0 default | 1 title | 2 subtitle | 3 bold-label | 4 header
+// 5 bordered text | 6 bordered center | 7 currency | 8 currency-bold
+// 9 currency-green | 10 currency-red | 11 status-green | 12 status-red
+// 13 currency-plain | 14 currency-bold-plain | 15 currency-green-plain | 16 currency-red-plain
+const STYLES_XML =
+'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+'<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts>'+
+'<fonts count="7">'+
+  '<font><sz val="11"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="11"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="16"/><color rgb="FF1F4E78"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="11"/><color rgb="FF107C10"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="11"/><color rgb="FFC42B1C"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="12"/><color rgb="FF1F4E78"/><name val="Calibri"/></font>'+
+'</fonts>'+
+'<fills count="6">'+
+  '<fill><patternFill patternType="none"/></fill>'+
+  '<fill><patternFill patternType="gray125"/></fill>'+
+  '<fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>'+
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFE2EFDA"/><bgColor indexed="64"/></patternFill></fill>'+
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFFCE4E4"/><bgColor indexed="64"/></patternFill></fill>'+
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>'+
+'</fills>'+
+'<borders count="2">'+
+  '<border><left/><right/><top/><bottom/><diagonal/></border>'+
+  '<border>'+
+    '<left style="thin"><color rgb="FFB7B7B7"/></left>'+
+    '<right style="thin"><color rgb="FFB7B7B7"/></right>'+
+    '<top style="thin"><color rgb="FFB7B7B7"/></top>'+
+    '<bottom style="thin"><color rgb="FFB7B7B7"/></bottom>'+
+    '<diagonal/>'+
+  '</border>'+
+'</borders>'+
+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+'<cellXfs count="17">'+
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+                                                                /*0*/
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+                                                  /*1 title*/
+  '<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+                                                  /*2 subtitle*/
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+                                                  /*3 bold label*/
+  '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+ /*4 header*/
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'+                                               /*5 bordered text*/
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'+ /*6 bordered center*/
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'+                       /*7 currency*/
+  '<xf numFmtId="164" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'+         /*8 currency bold*/
+  '<xf numFmtId="164" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+ /*9 currency green*/
+  '<xf numFmtId="164" fontId="5" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+ /*10 currency red*/
+  '<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'+ /*11 status green*/
+  '<xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'+ /*12 status red*/
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+                                       /*13 currency plain*/
+  '<xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'+                         /*14 currency bold plain*/
+  '<xf numFmtId="164" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'+                         /*15 currency green plain*/
+  '<xf numFmtId="164" fontId="5" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'+                         /*16 currency red plain*/
+'</cellXfs>'+
+'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'+
+'</styleSheet>';
+
+// --- build the two sheets from current state ---
+function buildWorkbookData(){
+  const pd = perDiemNum();
+  const tripName = state.tripName || "Untitled Trip";
+  // sort entries ascending by date for itemized
+  const entries = state.entries.slice().sort((a,b)=> a.date<b.date?-1:a.date>b.date?1:0);
+  const days = groupByDay().slice().reverse(); // ascending for report
+  const totalSpent = entries.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const numDays = days.length;
+  const budget = pd*numDays;
+  const tripDelta = budget - totalSpent;
+  const dateRange = numDays ? (fmtDateLong(days[0].date)+"  –  "+fmtDateLong(days[numDays-1].date)) : "";
+
+  /* ---------- SHEET 1: Summary (Trip totals + Daily summary) ---------- */
+  const S1 = [];
+  const T = (v,s,n)=>({v,s,n:!!n});
+  // title (merged A1:E1)
+  S1.push([ T("Per Diem Expense Report",1) ]);
+  S1.push([ T(tripName,2) ]);
+  S1.push([]);
+  S1.push([ T("Trip dates",3), null, T(dateRange) ]);
+  S1.push([ T("Daily per diem",3), null, T(pd,13,true) ]);
+  S1.push([ T("Days logged",3), null, T(numDays,0,true) ]);
+  S1.push([]);
+  S1.push([ T("Per diem budget",3), null, T(budget,14,true) ]);
+  S1.push([ T("Total spent",3), null, T(totalSpent,14,true) ]);
+  const overTrip = tripDelta < -0.0001;
+  S1.push([ T(overTrip?"Total OVER budget":"Total UNDER budget",3), null, T(Math.abs(tripDelta), overTrip?16:15, true) ]);
+  S1.push([]);
+  S1.push([ T("Daily Breakdown",2) ]);
+  const hdrRowIdx = S1.length; // 0-based; header will be next row
+  S1.push([ T("Date",4), T("Category split is on the Itemized tab",4), T("Spent",4), T("Per Diem",4), T("Over / Under",4), T("Status",4) ]);
+  // wait: align columns. Let's keep 5 columns: Date | Spent | Per Diem | Over/Under | Status
+  S1.pop();
+  S1.push([ T("Date",4), T("Spent",4), T("Per Diem",4), T("Over / Under",4), T("Status",4) ]);
+  for(const day of days){
+    const rem = pd - day.spent;
+    const over = rem < -0.0001;
+    S1.push([
+      T(fmtDateLong(day.date),5),
+      T(day.spent,7,true),
+      T(pd,7,true),
+      T(Math.abs(rem), over?10:9, true),
+      T(pd>0 ? (over?"OVER":"UNDER") : "—", over?12:11)
+    ]);
+  }
+  // totals row
+  S1.push([
+    T("TOTAL",4),
+    T(totalSpent,8,true),
+    T(budget,8,true),
+    T(Math.abs(tripDelta), overTrip?10:9, true),
+    T(pd>0 ? (overTrip?"OVER":"UNDER") : "—", overTrip?12:11)
+  ]);
+
+  const sheet1 = sheetXml(S1, [22,14,14,16,12], ["A1:E1","A2:E2"]);
+
+  /* ---------- SHEET 2: Itemized ---------- */
+  const S2 = [];
+  S2.push([ T("Itemized Expenses",1) ]);
+  S2.push([ T(tripName,2) ]);
+  S2.push([]);
+  S2.push([ T("Date",4), T("Category",4), T("Description",4), T("Amount",4) ]);
+  for(const e of entries){
+    S2.push([
+      T(fmtDateLong(e.date),5),
+      T(e.category,5),
+      T(e.description||"",5),
+      T(Number(e.amount)||0,7,true)
+    ]);
+  }
+  S2.push([ T("",5), T("",5), T("TOTAL",8), T(totalSpent,8,true) ]);
+  const sheet2 = sheetXml(S2, [20,16,40,14], ["A1:D1","A2:D2"]);
+
+  return { sheet1, sheet2 };
+}
+
+function exportXlsx(){
+  if(state.entries.length===0){ toast("Nothing to export"); return; }
+  const { sheet1, sheet2 } = buildWorkbookData();
+
+  const contentTypes =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    '</Types>';
+
+  const rootRels =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+    '</Relationships>';
+
+  const workbook =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets>'+
+    '<sheet name="Summary" sheetId="1" r:id="rId1"/>'+
+    '<sheet name="Itemized" sheetId="2" r:id="rId2"/>'+
+    '</sheets>'+
+    '</workbook>';
+
+  const workbookRels =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'+
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    '</Relationships>';
+
+  const files = [
+    { name:"[Content_Types].xml", data:contentTypes },
+    { name:"_rels/.rels", data:rootRels },
+    { name:"xl/workbook.xml", data:workbook },
+    { name:"xl/_rels/workbook.xml.rels", data:workbookRels },
+    { name:"xl/styles.xml", data:STYLES_XML },
+    { name:"xl/worksheets/sheet1.xml", data:sheet1 },
+    { name:"xl/worksheets/sheet2.xml", data:sheet2 }
+  ];
+
+  const zip = zipStore(files);
+  const blob = new Blob([zip], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const safeName = (state.tripName||"PerDiem").replace(/[^a-z0-9]+/gi,"_").replace(/^_+|_+$/g,"") || "PerDiem";
+  const fname = "PerDiem_"+safeName+"_"+todayISO()+".xlsx";
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  toast("📊 Exported "+fname);
+}
+
+/* expose core for testing in Node */
+if(typeof module!=="undefined" && module.exports){
+  module.exports = { zipStore, crc32, sheetXml, STYLES_XML, colLetter };
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.getElementById("eDate").value = todayISO();
+render();
+</script>
+</body>
+</html>
